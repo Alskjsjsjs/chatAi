@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Antarmuka AI Mirip Gemini</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+
+    /* Scroll styling */
+    .message-container {
+      display: flex; flex-direction: column; gap: 1rem;
+      max-height: calc(100vh - 200px);
+      overflow-y: auto; -ms-overflow-style: none; scrollbar-width: none;
+      padding-bottom: 1rem;
+    }
+    .message-container::-webkit-scrollbar { display: none; }
+
+    /* Bubble chat */
+    .user-message { 
+      background: linear-gradient(135deg, #6366f1, #8b5cf6); 
+      align-self: flex-end; 
+      border-bottom-right-radius: 0; 
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    }
+    .ai-message { 
+      background: rgba(55, 65, 81, 0.6); 
+      backdrop-filter: blur(10px);
+      align-self: flex-start; 
+      border-bottom-left-radius: 0; 
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Code block */
+    .prose pre { 
+      background: #0f172a; 
+      padding: 0.75rem; 
+      border-radius: 0.75rem; 
+      overflow-x: auto; 
+    }
+    .prose code { color: #facc15; }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-black via-gray-900 to-black text-white h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="flex items-center justify-between p-4 bg-black/40 backdrop-blur-xl border-b border-gray-800">
+    <button class="text-white text-2xl p-2 rounded-full hover:bg-gray-800 transition-colors duration-200">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+    <button class="bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold py-2 px-5 rounded-full text-sm flex items-center shadow-lg hover:opacity-90 transition-all duration-200 transform hover:scale-105">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" viewBox="0 0 20 20" fill="currentColor">
+        <path d="M11 3a1 1 0 100 2h6a1 1 0 100-2h-6zM11 7a1 1 0 100 2h6a1 1 0 100-2h-6zM14 11a1 1 0 100 2h3a1 1 0 100-2h-3zM11 15a1 1 0 100 2h6a1 1 0 100-2h-6zM4 3a1 1 0 00-1 1v1a1 1 0 002 0V4a1 1 0 00-1-1zM4 7a1 1 0 00-1 1v1a1 1 0 002 0V8a1 1 0 00-1-1zM4 11a1 1 0 00-1 1v1a1 1 0 002 0v-1a1 1 0 00-1-1zM4 15a1 1 0 00-1 1v1a1 1 0 002 0v-1a1 1 0 00-1-1z"/>
+      </svg>
+      Dapatkan Plus
+    </button>
+    <button class="text-white text-2xl p-2 rounded-full hover:bg-gray-800 transition-colors duration-200">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.418 0h.582m-15.418 0a8 8 0 100 16.012M9 14l2-2m0 0l2 2m-2-2v6"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 flex flex-col p-4 overflow-hidden">
+    <div id="welcome-message" class="text-center flex-1 flex flex-col items-center justify-center animate-fadeIn">
+      <h1 class="text-4xl sm:text-5xl font-bold mb-8 bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">Apa yang bisa saya bantu?</h1>
+      <div class="grid grid-cols-2 sm:grid-cols-2 gap-4 w-full max-w-sm sm:max-w-md md:max-w-lg">
+        <button onclick="setQuickPrompt('Buat gambar pemandangan dengan detail tinggi')" class="bg-gray-800/60 backdrop-blur-md text-white py-3 px-4 rounded-xl hover:bg-gray-700 transition-colors duration-200 shadow-md hover:scale-105 transform">🎨 Buat gambar</button>
+        <button onclick="setQuickPrompt('Mari diskusikan teknologi AI')" class="bg-gray-800/60 backdrop-blur-md text-white py-3 px-4 rounded-xl hover:bg-gray-700 transition-colors duration-200 shadow-md hover:scale-105 transform">🤖 Diskusikan</button>
+        <button onclick="setQuickPrompt('Tolong tuliskan esai singkat tentang pendidikan di masa depan')" class="bg-gray-800/60 backdrop-blur-md text-white py-3 px-4 rounded-xl hover:bg-gray-700 transition-colors duration-200 shadow-md hover:scale-105 transform">📚 Bantu tuliskan</button>
+        <button onclick="setQuickPrompt('Berikan ide kreatif lainnya')" class="bg-gray-800/60 backdrop-blur-md text-white py-3 px-4 rounded-xl hover:bg-gray-700 transition-colors duration-200 shadow-md hover:scale-105 transform">✨ Lainnya</button>
+      </div>
+    </div>
+    <div id="chat-messages" class="message-container hidden"></div>
+  </main>
+
+  <!-- Input -->
+  <footer class="p-4 flex flex-col items-center justify-center space-y-2 bg-black/50 backdrop-blur-md border-t border-gray-800">
+    <div class="relative w-full max-w-3xl flex items-center">
+      <input id="user-input" type="text" placeholder="Tanyakan apa saja..." class="w-full bg-gray-900/70 text-gray-300 rounded-full py-4 pl-12 pr-12 outline-none border border-transparent focus:border-violet-500 transition-colors duration-200 backdrop-blur-sm">
+      <button id="send-button" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-violet-400 p-2 rounded-full hover:text-white transition-colors duration-200 hover:scale-110">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+        </svg>
+      </button>
+    </div>
+    <!-- Quick actions -->
+    <div class="flex flex-wrap gap-2 mt-2">
+      <button class="bg-gray-800/70 backdrop-blur-md px-3 py-1 rounded-full text-sm hover:bg-gray-700 hover:scale-105 transform transition" onclick="setQuickPrompt('Buat ringkasan artikel ini')">📝 Ringkas</button>
+      <button class="bg-gray-800/70 backdrop-blur-md px-3 py-1 rounded-full text-sm hover:bg-gray-700 hover:scale-105 transform transition" onclick="setQuickPrompt('Tulis kode JavaScript untuk kalkulator sederhana')">💻 Kode</button>
+      <button class="bg-gray-800/70 backdrop-blur-md px-3 py-1 rounded-full text-sm hover:bg-gray-700 hover:scale-105 transform transition" onclick="setQuickPrompt('Buat puisi tentang alam')">🌿 Puisi</button>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const userInput = document.getElementById('user-input');
+      const sendButton = document.getElementById('send-button');
+      const chatMessages = document.getElementById('chat-messages');
+      const welcomeMessage = document.getElementById('welcome-message');
+
+      const API_KEY = "AIzaSyAadyeVPiw5rq5KUGRBcfKVs0XFQmUw0Kc"; 
+      const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+      let chatHistory = [];
+
+      async function typeWriterEffect(element, text, speed = 15) {
+        let i = 0;
+        function typing() {
+          if (i < text.length) {
+            element.innerHTML = marked.parse(text.slice(0, i + 1));
+            i++;
+            setTimeout(typing, speed);
+          }
+        }
+        typing();
+      }
+
+      function addUserMessage(message) {
+        const div = document.createElement('div');
+        div.className = 'rounded-xl p-4 max-w-lg user-message';
+        div.textContent = message;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function addAIMessage(message, streaming = true) {
+        const div = document.createElement('div');
+        div.className = 'rounded-xl p-4 max-w-lg ai-message prose prose-invert';
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        if (streaming) typeWriterEffect(div, message);
+        else div.innerHTML = marked.parse(message);
+      }
+
+      async function sendMessage() {
+        const prompt = userInput.value.trim();
+        if (!prompt) return;
+
+        if (welcomeMessage.classList.contains('flex')) {
+          welcomeMessage.classList.add('hidden');
+          chatMessages.classList.remove('hidden');
+          chatMessages.classList.add('flex');
+        }
+
+        addUserMessage(prompt);
+        userInput.value = '';
+        chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+
+        const loadingDiv = document.createElement('div');
+        loadingDiv.id = 'loading';
+        loadingDiv.className = 'rounded-xl p-4 max-w-lg ai-message animate-pulse text-gray-400';
+        loadingDiv.textContent = 'Mengetik...';
+        chatMessages.appendChild(loadingDiv);
+
+        try {
+          const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: chatHistory })
+          });
+
+          const result = await response.json();
+          loadingDiv.remove();
+
+          const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (aiText) {
+            addAIMessage(aiText);
+            chatHistory.push({ role: "model", parts: [{ text: aiText }] });
+          } else {
+            addAIMessage("⚠️ Maaf, tidak ada respons.");
+          }
+        } catch (err) {
+          console.error(err);
+          loadingDiv.remove();
+          addAIMessage("⚠️ Error koneksi ke server.");
+        }
+      }
+
+      sendButton.addEventListener('click', sendMessage);
+      userInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+
+      window.setQuickPrompt = (text) => {
+        userInput.value = text;
+        sendMessage();
+      };
+    });
+  </script>
+</body>
+</html>
